@@ -59,11 +59,15 @@ jobs:
             echo "ANDROID_NDK=$HOME/android-ndk-r27c"
           } >> "$GITHUB_ENV"
 
+      # CATATAN: flex/bison SENGAJA tidak dipasang. Kernel 4.9 membawa parser
+      # kconfig pre-generated (*_shipped) dan build lokal yang sukses memang
+      # tanpa flex/bison; versi baru di Ubuntu 24.04 meng-regenerate parser
+      # lama itu dan gagal di tahap defconfig (run CI pertama, gagal ~1 menit).
       - name: Install dependensi sistem
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            gcc-aarch64-linux-gnu bc flex bison \
+            gcc-aarch64-linux-gnu bc \
             libssl-dev libelf-dev python3 unzip
 
       # Instalasi manual via rustup: action dtolnay bisa membaca

@@ -10,9 +10,10 @@
 #     (centang create_release untuk langsung membuat Release).
 #   - Otomatis: push tag `riva-v*` (mis. `git tag riva-v1.0.0`) -> Release.
 #
-# Runner WAJIB ubuntu-22.04: GNU Make-nya 4.3. Ubuntu 24.04 membawa Make 4.4
-# yang menolak rule techpack CAF kernel 4.9 ("prerequisites cannot be defined
-# in recipes") — persis jebakan yang ditemui saat build lokal pertama.
+# Runner ubuntu-24.04 + GNU Make 4.3 hasil build sendiri (di-cache). Kernel
+# 4.9 techpack CAF menolak GNU Make 4.4 ("prerequisites cannot be defined in
+# recipes") — jebakan yang sama dengan build lokal pertama. Label runner
+# ubuntu-22.04 sudah tidak tersedia (run pertama gagal startup).
 name: Build & Release riva
 
 on:
@@ -24,6 +25,7 @@ on:
         default: false
         type: boolean
   push:
+    branches: [main]
     tags:
       - 'riva-v*'
 
@@ -37,7 +39,7 @@ concurrency:
 jobs:
   build:
     name: Kernel + compositor + boot image riva
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
       # Repo mem-pin toolchain Windows (rust-toolchain.toml); di Linux/CI pakai
@@ -64,10 +66,40 @@ jobs:
             gcc-aarch64-linux-gnu bc flex bison \
             libssl-dev libelf-dev python3 unzip
 
+      # Instalasi manual via rustup: action dtolnay bisa membaca
+      # rust-toolchain.toml repo (pin Windows-GNU) — jangan sampai itu yang
+      # terpasang di runner Linux. RUSTUP_TOOLCHAIN=stable (env job) juga
+      # menimpa file tersebut untuk semua pemanggilan cargo.
       - name: Install Rust stable + target musl
-        uses: dtolnay/rust-toolchain@stable
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --profile minimal --default-toolchain stable
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          rustup target add aarch64-unknown-linux-musl
+          cargo --version
+
+      - name: Cache GNU Make 4.3
+        id: cache-make43
+        uses: actions/cache@v4
         with:
-          targets: aarch64-unknown-linux-musl
+          path: ~/make43
+          key: gnu-make-4.3-linux-x86_64-v1
+
+      - name: Build GNU Make 4.3 (syarat kernel 4.9 techpack CAF)
+        if: steps.cache-make43.outputs.cache-hit != 'true'
+        run: |
+          curl -fL https://ftp.gnu.org/gnu/make/make-4.3.tar.gz -o /tmp/make-4.3.tar.gz
+          tar -xzf /tmp/make-4.3.tar.gz -C /tmp
+          cd /tmp/make-4.3
+          ./configure --prefix="$HOME/make43" >/dev/null
+          make -j"$(nproc)" >/dev/null
+          make install >/dev/null
+          "$HOME/make43/bin/make" --version | head -1
+
+      - name: Pakai GNU Make 4.3 untuk step berikutnya
+        run: |
+          echo "$HOME/make43/bin" >> "$GITHUB_PATH"
+          "$HOME/make43/bin/make" --version | head -1
 
       # Tree kernel hasil clone+patch di-cache: build.sh melewati clone bila
       # folder .git sudah ada. Key berubah bila resep kernel berubah.

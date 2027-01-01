@@ -1,0 +1,16 @@
+{
+  "_note": "Nilai dibaca dari boot-RR.img — boot image yang TERPASANG di unit riva pemilik (cusrom A10 + firmware Nougat, bootloader unlocked), didecode dengan tools/bootimg_tool.py unpack. Ini sumber kebenaran utama; nilai yang sama persis (semua alamat, page_size, cmdline inti incl. androidboot.bootdevice=7824900.sdhci) sebelumnya terkonfirmasi silang dari boot.img crDroid A10 riva. Satu-satunya ubahan dari cmdline asli: ditambah console=ttyMSM0,115200,n8 (alamat UART 0x78B0000 terbukti dari earlycon di cmdline yang sama; pola sama dengan mi8937) agar log boot terlihat saat debugging. _WAJIB_ tetap diverifikasi sebelum flash permanen (fastboot boot uji RAM dulu).",
+  "header_version": 0,
+  "os_version": 335544664,
+  "page_size": 2048,
+  "kernel_size": 17960080,
+  "kernel_addr": "0x80008000",
+  "ramdisk_size": 776417,
+  "ramdisk_addr": "0x81000000",
+  "second_size": 0,
+  "second_addr": "0x80f00000",
+  "tags_addr": "0x80000100",
+  "name": "",
+  "cmdline": "androidboot.hardware=qcom msm_rtb.filter=0x237 ehci-hcd.park=3 lpm_levels.sleep_disabled=1 androidboot.bootdevice=7824900.sdhci earlycon=msm_hsl_uart,0x78B0000 loop.max_part=7 buildvariant=user console=ttyMSM0,115200,n8",
+  "extra_cmdline": ""
+}

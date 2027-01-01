@@ -1,0 +1,15 @@
+crc32-arm64: assembler modern menolak instruksi CRC32 di output cc1
+("selected processor does not support `crc32x ...'") karena -mcpu=generic+crc
+tidak diteruskan ke GAS pada toolchain baru. Tambahkan -Wa,-march=armv8-a+crc
+explisit pada CFLAGS file ini (pola yang sama dengan aes-ce-cipher-core.o).
+
+diff --git a/arch/arm64/crypto/Makefile b/arch/arm64/crypto/Makefile
+--- a/arch/arm64/crypto/Makefile
++++ b/arch/arm64/crypto/Makefile
+@@ -38,5 +38,5 @@ obj-$(CONFIG_CRYPTO_AES_ARM64_CE_BLK) += aes-ce-blk.o
+ obj-$(CONFIG_CRYPTO_CRC32_ARM64) += crc32-arm64.o
+ 
+-CFLAGS_crc32-arm64.o	:= -mcpu=generic+crc
++CFLAGS_crc32-arm64.o	:= -mcpu=generic+crc -Wa,-march=armv8-a+crc
+ 
+ $(obj)/aes-glue-%.o: $(src)/aes-glue.c FORCE

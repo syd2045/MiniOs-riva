@@ -1,0 +1,54 @@
+# Profil Xiaomi Redmi 5A (riva, Snapdragon 425 MSM8917, Adreno 308).
+# Nilai bertanda TODO WAJIB dibaca dari HP fisik dulu (adb/check-device.ps1)
+# sebelum build: build-device.ps1 menolak profil yang masih mengandung TODO.
+# Nilai tanpa TODO adalah fakta publik/terverifikasi dari source (mainline
+# msm8917.dtsi + rova_defconfig 4.9.262), tetap wajib dicek ulang di HP uji.
+
+# --- Pengenal ---
+name = "Xiaomi Redmi 5A"
+compatible = "xiaomi,riva qcom,msm8917"
+usb_serial = "rustos-riva"
+
+# --- Layar & GPU (panel 720x1280 IPS 5.0 inci) ---
+ui_width = 720
+egl = "adreno"
+gpu_nodes = "kgsl-3d0 ion ashmem fb0"
+# UBWC dimatikan supaya buffer linear dan bisa dipasang ke panel (pola mi8937).
+gpu_props = "vendor.gralloc.disable_ubwc=1 debug.gralloc.gfx_ubwc_disable=1 debug.gralloc.enable_fb_ubwc=0"
+# Pipe MDP5 adalah BITMASK ndx (kernel mencocokkan layer->pipe_ndx == BIT(pnum)
+# di mdss_mdp_layer.c). Enum SSPP kernel 4.9.262: VIG0=0, RGB0=3 -> UI=BIT(3)=8,
+# app=VIG0=BIT(0)=1. (Di mi8937/kernel 4.19 enum berbeda: RGB0=4 -> 16.)
+# Tetap wajib dibuktikan saat uji boot pertama (layar hitam = pipe salah).
+ui_pipe = 8
+app_pipe = 1
+display_backend = "mdp"
+gpu_sysfs = "/sys/class/kgsl/kgsl-3d0"
+gpu_governors = "msm-adreno-tz simple_ondemand"
+
+# --- Memori & CPU (quad-core satu cluster, RAM 2/3 GB) ---
+android_ram_cap_mb = 0
+zram_mb = 1024
+app_cores = ""
+
+# --- Penyimpanan (eMMC sdhc_1 @7824900 + microSD sdhc_2 @7864900) ---
+storage = "mmcblk0 mmcblk1"
+# TODO: nomor partisi GPT tidak boleh ditebak (varian 16/32 GB bisa beda).
+# Baca dari HP: ls -l /dev/block/by-name (adb shell / recovery), lalu isi
+# jalur lengkap termasuk fallback /dev/block/platform/soc/7824900.sdhci/...
+userdata = "TODO"
+sdcard = "TODO"
+# TODO: partisi firmware modem/dsp/persist by-name (format sumber,tujuan,fstype).
+firmware = "TODO"
+# TODO: node /sys/class/<entri>/dev untuk kernel tanpa devtmpfs (wcnss, subsys, audio).
+sys_nodes = "TODO"
+# TODO: subsystem yang harus ditahan hidup saat boot (mis. subsys_adsp) — verifikasi live.
+
+# --- Driver & HAL ---
+wifi_driver = "wcnss"
+bt_driver = "wcnss"
+modem_driver = "none"
+camera_backend = "v4l2"
+audio_hal = "msm8917"
+# TODO: orientasi sumbu accelerometer riva belum terverifikasi live
+# (portrait = default; verifikasi dengan read_sensors() saat layar uji).
+sensor_axis = "portrait"

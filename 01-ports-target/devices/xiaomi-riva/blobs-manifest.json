@@ -1,0 +1,15 @@
+{
+  "device": "xiaomi-riva",
+  "rom_source": "TODO — ROM fastboot stock riva yang dipakai mengambil blob (versi MIUI/Android persis, di luar git)",
+  "notes": "Manifest untuk mencatat asal & integritas blob di vendor-blobs/. Jangan simpan file biner besar atau data pribadi di repo. Blob GPU wajib 64-bit Adreno 308 dari vendor riva itu sendiri — jangan campur blob mi8937/begonia/Android lain.",
+  "overlays": {
+    "gpu-overlay": [
+      {
+        "path": "lib64/egl/libEGL_adreno.so",
+        "sha256": "TODO"
+      }
+    ],
+    "codec-overlay": []
+  },
+  "firmware": []
+}

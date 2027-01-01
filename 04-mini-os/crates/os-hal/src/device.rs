@@ -372,6 +372,23 @@ mod tests {
     }
 
     #[test]
+    fn repository_riva_profile_is_recognized() {
+        // Hanya nilai terverifikasi-publik yang dikunci di sini (compatible
+        // mainline msm8917-xiaomi-riva.dts, panel 720x1280, Adreno 308 MDP5/WCNSS
+        // dari rova_defconfig 4.9.262). Nilai TODO di device.toml (partisi GPT,
+        // pipe MDP5, firmware, sys_nodes) digembok oleh build-device.ps1 sampai
+        // dibaca dari HP fisik — test ini sengaja tidak bergantung padanya.
+        let d = Device::parse(include_str!("../../../../01-ports-target/devices/xiaomi-riva/device.toml"));
+        assert!(d.name.contains("Redmi 5A"));
+        assert!(d.matches("xiaomi,riva\0qcom,msm8917\0"));
+        assert_eq!((d.ui_width, d.egl.as_str(), d.display_backend.as_str()), (720, "adreno", "mdp"));
+        assert_eq!(d.wifi_driver, "wcnss");
+        assert_eq!(d.bt_driver, "wcnss");
+        assert!(!d.compatible.is_empty());
+        assert!(d.validate().is_empty(), "xiaomi-riva validate errors: {:?}", d.validate());
+    }
+
+    #[test]
     fn maps_accel_dot_axes() {
         let p = Device::parse("sensor_axis = \"portrait\"");
         assert_eq!(p.map_accel_dot(9.81, -9.81), (-1.0, -1.0));

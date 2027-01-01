@@ -1,0 +1,8 @@
+# Source kernel MSM8917 (keluarga rova: rolex/riva/tiare). Satu baris per bagian:
+# folder-di-dalam-source | alamat repo | nomor commit | folder patch
+# Branch "lineage-18.1" = Linux 4.9.262 "Roaring Lionus", defconfig rova_defconfig
+# (CONFIG_MACH_XIAOMI_RIVA=y, CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE=y).
+. https://github.com/Thagoo/platform_kernel_xiaomi_msm8917.git 3ce15c9f58c8670fd0c8ce74f6464f86d77e6cec kernel
+# Cadangan referensi (TIDAK dibangun): kernel resmi Xiaomi 3.18
+# https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git branch riva-o-oss (Redmi 5/5A, Android Oreo)
+# Dibangun dengan: Linux/WSL + gcc aarch64-linux-gnu- (kernel 4.9 era CAF; verifikasi versi saat build pertama)

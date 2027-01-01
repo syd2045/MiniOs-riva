@@ -1,0 +1,39 @@
+# Fragment Mini OS + DockDroid di atas rova_defconfig (kernel 4.9.262, MSM8917/riva)
+# Digabung oleh build.sh dengan scripts/kconfig/merge_config.sh lalu olddefconfig.
+#
+# rova_defconfig SUDAH aktif (tidak perlu diulang, ditulis di sini hanya sebagai
+# dokumentasi kontrak): NAMESPACES, CGROUPS+MEMCG+CGROUP_FREEZER, OVERLAY_FS,
+# ANDROID_BINDER_IPC, ZRAM, USB_CONFIGFS_RNDIS, FB_MSM_MDSS, QCOM_KGSL,
+# PRONTO_WLAN/WCNSS_CORE_PRONTO, ION, ASHMEM, TUN, BRIDGE, IP_NF_NAT.
+
+# --- Namespace & IPC: TIDAK aktif di rova_defconfig (DockDroid membutuhkannya) ---
+CONFIG_UTS_NS=y
+CONFIG_PID_NS=y
+CONFIG_IPC_NS=y
+CONFIG_NET_NS=y
+CONFIG_USER_NS=y
+CONFIG_SYSVIPC=y
+CONFIG_SYSVIPC_SYSCTL=y
+CONFIG_POSIX_MQUEUE=y
+
+# --- Jaringan container (pola begonia: dock0 <-> host) ---
+CONFIG_VETH=y
+CONFIG_DUMMY=y
+
+# --- Binder (TERVERIFIKASI di tree lineage-18.1 4.9.262): Kconfig TIDAK punya
+#     ANDROID_BINDERFS sama sekali (grep drivers/android/Kconfig = 0). Baris
+#     binderfs di bawah sengaja tetap diminta sebagai penanda (olddefconfig
+#     akan membuangnya); yang OPERATIVE adalah isolasi multi-node di bawah —
+#     node binder host GPU dipisah dari node container (pola begonia @4.14,
+#     terbukti jalan dengan DockDroid). Bila tree diganti ke versi berp binderfs,
+#     baris binderfs otomatis berlaku. ---
+CONFIG_ANDROID_BINDERFS=y
+CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder,hbinder,hhwbinder,hvndbinder"
+
+# --- Initramfs: packer Mini OS memakai gzip (default kernel) + LZ4 cadangan ---
+CONFIG_RD_LZ4=y
+
+# --- EROFS: kernel 4.9 TIDAK punya EROFS (baru di 5.4/mainline & Android 4.19+);
+#     baris ini sengaja diminta agar terlihat jelas saat dibuang olddefconfig.
+#     Image DockDroid generik saat ini ext4, jadi boot tidak bergantung padanya. ---
+CONFIG_EROFS_FS=y

@@ -144,6 +144,10 @@ jobs:
 
       - name: Build kernel 4.9.262 (rova_defconfig + fragment Mini OS)
         run: |
+          # PATH eksplisit di step ini: jangan bergantung pada urutan
+          # GITHUB_PATH — yang penting `make` = 4.3 dari hulu ke sub-make.
+          export PATH="$HOME/make43/bin:$PATH"
+          make --version | head -1
           sh 01-ports-target/platforms/qcom-msm8917/kernel/build.sh "$HOME/kernel-riva"
           ls -lh "$KERNEL_IMG"
           cp "$HOME/kernel-riva/config-hasil-build" kernel-config.txt

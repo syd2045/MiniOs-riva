@@ -1,0 +1,28 @@
+# Probe: apakah entri GITHUB_PATH menimpa make sistem (prepend) atau tidak?
+# Step kedua sukses HANYA bila `make` yang resolve adalah versi 4.3 kita.
+name: Probe5 GITHUB_PATH
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/probe5.yml'
+
+jobs:
+  probe5:
+    name: Probe5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Siapkan make palsu 4.3 dan daftarkan ke GITHUB_PATH
+        run: |
+          mkdir -p "$HOME/make43/bin"
+          printf '#!/bin/sh\necho "GNU Make 4.3 (probe palsu)"\n' > "$HOME/make43/bin/make"
+          chmod +x "$HOME/make43/bin/make"
+          echo "$HOME/make43/bin" >> "$GITHUB_PATH"
+      - name: make yang resolve harus 4.3
+        run: |
+          which make
+          make --version | head -1
+          make --version | grep -q "GNU Make 4.3"

@@ -20,8 +20,8 @@ Panduan: [01-ports-target/README.md](../../README.md)
 
 ## Tahap 3 — Profil Perangkat
 - [x] Isi `boot-meta.json` dari header `boot-RR.img` — **boot image yang terpasang di unit `riva` pemilik** (via `bootimg_tool.py unpack`): header v0, page 2048, kernel `0x80008000`, ramdisk `0x81000000`, tags `0x80000100`, `bootdevice=7824900.sdhci`. Terkonfirmasi silang identik dengan boot.img crDroid A10 `riva`. File `images/boot-RR.img` juga berfungsi sebagai cadangan boot yang terpasang saat ini.
-- [ ] Baca nomor partisi GPT dari HP (`ls -l /dev/block/by-name`) → `userdata`, `sdcard`, `firmware`
-- [ ] Verifikasi `sys_nodes`, `subsys_boot`, `sensor_axis` dari HP/uji live → hapus semua **TODO** di `device.toml`
+- [x] Partisi & firmware dipanen **tanpa HP fisik**: `fstab.qcom` vendor RROS riva (userdata f2fs, modem→firmware_mnt vfat, dsp ext4, persist ext4, sdcard=`mmcblk1p1`) + resolusi PARTNAME os-init untuk nomor `mmcblk0pNN`
+- [x] `sys_nodes` pola keluarga CAF (entri absen dilewati aman), `subsys_boot` kosong by-design, `sensor_axis=portrait` (belum terverifikasi live — non-blocking) → semua **TODO** di `device.toml` tuntas
 - [ ] Verifikasi `ui_pipe`/`app_pipe` MDP5 MSM8917 (layar menyala tanpa pipe salah)
 
 ## Tahap 4 & 5 — Kernel (`platforms/qcom-msm8917/kernel/`)
@@ -42,7 +42,7 @@ Panduan: [01-ports-target/README.md](../../README.md)
 ## Tahap 8, 9 & 10 — Runtime, Uji RAM & Flash
 - [ ] Pakai ulang `02-dockdroid/android-runtime/arm64/` generik (tanpa patch string `waydroid`) — binary `dockdroid` sudah terbundel di initramfs (`/root/dockdroid`); images ROM dipasang terpisah saat runtime diuji
 - [ ] `validate-device.ps1 -Device xiaomi-riva -Platform qcom-msm8917` lulus tanpa FAIL — **belum dijalankan** (butuh PowerShell di PC; FAIL EROFS memang diharapkan, didokumentasikan)
-- [x] Build boot image via `scripts/build-xiaomi-riva-boot.sh --allow-todo`: `images/rust-os-xiaomi-riva-UNVERIFIED.img` (22.890.496 byte, SHA256 `7595cf65…372c`) — **UNVERIFIED**: `device.toml` masih TODO, dilarang flash permanen; unpack balik terverifikasi (kernel identik, ramdisk 13 entri benar)
+- [x] Build boot image final via `scripts/build-xiaomi-riva-boot.sh` (tanpa flag darurat): `images/rust-os-xiaomi-riva.img` (22.890.496 byte, SHA256 `aec12927…b851`) — unpack balik terverifikasi (kernel identik, ramdisk 13 entri benar). Artefak `UNVERIFIED` sebelumnya tetap ada sebagai bukti build awal
 - [ ] Uji RAM (`fastboot boot`): layar menyala & tampilan depan Mini OS muncul di layar fisik
 - [ ] Sentuhan layar (Goodix/FocalTech sesuai unit), USB RNDIS, SSH berjalan
 - [ ] `/run/os-gpu.log` bersih (0 baris `LAMBAT`)

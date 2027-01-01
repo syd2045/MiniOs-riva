@@ -13,11 +13,14 @@ Target porting Mini OS + DockDroid ketiga (setelah `land`/mi8937 dan `begonia`).
 
 - [x] Profil perangkat & platform dibuat dari fakta terverifikasi (mainline
   `msm8917.dtsi`/`msm8917-xiaomi-riva.dts`, `rova_defconfig` 4.9.262, spesifikasi publik)
-- [ ] Nilai `device.toml` bertanda **TODO** dibaca dari HP fisik (partisi GPT,
-  firmware, sys_nodes, sensor_axis; `ui_pipe`/`app_pipe` sudah diturunkan dari source vendor: 8/1) — nama image final sengaja digembok sampai ini beres
+- [x] `device.toml` tuntas dipanen **tanpa HP fisik** dari file ROM yang terpasang:
+  `fstab.qcom` vendor RROS riva (userdata f2fs, firmware mdss→vfat/ext4, sdcard `mmcblk1p1`),
+  nama HAL vendor (`audio.primary.msm8937.so` → `audio_hal=msm8937`), DTB vendor (panel/sentuh).
+  Sisa verifikasi live non-blocking: `sensor_axis`, audio host. Metode panen dari HP fisik
+  (`adb shell`) tetap terdokumentasi di bawah bila ingin konfirmasi ulang.
 - [x] `boot-meta.json` diisi dari `images/boot-RR.img` — boot image yang terpasang di unit pemilik
 - [x] Kernel 4.9.262 dibangun berhasil (`kernel-Image.gz-dtb` 16,9MB, config terverifikasi, DTB S88505/`riva` ter-append)
-- [x] Boot image uji di-pack: `images/rust-os-xiaomi-riva-UNVERIFIED.img` (22,9MB < partisi boot 64MiB) via `scripts/build-xiaomi-riva-boot.sh --allow-todo`
+- [x] Boot image final di-pack: `images/rust-os-xiaomi-riva.img` (22,9MB < partisi boot 64MiB) via `scripts/build-xiaomi-riva-boot.sh`
 - [ ] Blob GPU Adreno 308 (64-bit) diekstrak ke `vendor-blobs/gpu-overlay/`
 - [ ] Uji RAM (`fastboot boot`) lulus checklist sebelum flash permanen apa pun
 

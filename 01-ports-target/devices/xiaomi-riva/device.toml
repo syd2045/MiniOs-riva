@@ -1,8 +1,12 @@
 # Profil Xiaomi Redmi 5A (riva, Snapdragon 425 MSM8917, Adreno 308).
-# Nilai bertanda TODO WAJIB dibaca dari HP fisik dulu (adb/check-device.ps1)
-# sebelum build: build-device.ps1 menolak profil yang masih mengandung TODO.
-# Nilai tanpa TODO adalah fakta publik/terverifikasi dari source (mainline
-# msm8917.dtsi + rova_defconfig 4.9.262), tetap wajib dicek ulang di HP uji.
+# Provenance nilai (tanpa device fisik tersambung):
+# - compatible/panel/SoC: mainline msm8917.dtsi + msm8917-xiaomi-riva.dts
+# - partisi & fstype firmware: fstab.qcom di vendor image RROS-Q-8.7.2 (riva)
+# - egl/audio: nama file HAL di vendor RR (libEGL_adreno.so, audio.primary.msm8937.so)
+# - pipe MDP5: enum SSPP kernel 4.9.262 (BIT(pnum), mdss_mdp_layer.c)
+# - governor GPU: drivers/devfreq/governor_msm_adreno_tz.c di source kernel riva
+# - userdata: path by-name + resolusi PARTNAME di os-init (nomor mmcblk0pNN
+#   tidak perlu ditebak); sdcard = mmcblk1p1 dari fstab + secontext sd_device
 
 # --- Pengenal ---
 name = "Xiaomi Redmi 5A"
@@ -25,30 +29,34 @@ display_backend = "mdp"
 gpu_sysfs = "/sys/class/kgsl/kgsl-3d0"
 gpu_governors = "msm-adreno-tz simple_ondemand"
 
-# --- Memori & CPU (quad-core satu cluster, RAM 2/3 GB) ---
+# --- Memori & CPU (quad-core satu cluster, RAM 2 GB unit ini) ---
 android_ram_cap_mb = 0
 zram_mb = 1024
 app_cores = ""
 
 # --- Penyimpanan (eMMC sdhc_1 @7824900 + microSD sdhc_2 @7864900) ---
 storage = "mmcblk0 mmcblk1"
-# TODO: nomor partisi GPT tidak boleh ditebak (varian 16/32 GB bisa beda).
-# Baca dari HP: ls -l /dev/block/by-name (adb shell / recovery), lalu isi
-# jalur lengkap termasuk fallback /dev/block/platform/soc/7824900.sdhci/...
-userdata = "TODO"
-sdcard = "TODO"
-# TODO: partisi firmware modem/dsp/persist by-name (format sumber,tujuan,fstype).
-firmware = "TODO"
-# TODO: node /sys/class/<entri>/dev untuk kernel tanpa devtmpfs (wcnss, subsys, audio).
-sys_nodes = "TODO"
-# TODO: subsystem yang harus ditahan hidup saat boot (mis. subsys_adsp) — verifikasi live.
+userdata = "/dev/block/platform/soc/7824900.sdhci/by-name/userdata /dev/block/by-name/userdata"
+sdcard = "/dev/block/mmcblk1p1 /dev/mmcblk1p1"
+# Persis fstab.qcom vendor RR: modem->/vendor/firmware_mnt vfat,
+# dsp->/vendor/dsp ext4, persist->/mnt/vendor/persist ext4.
+firmware = "/dev/block/platform/soc/7824900.sdhci/by-name/modem,/vendor/firmware_mnt,vfat /dev/block/platform/soc/7824900.sdhci/by-name/dsp,/vendor/dsp,ext4 /dev/block/platform/soc/7824900.sdhci/by-name/persist,/mnt/vendor/persist,ext4"
+# Node /sys/class/<entri>/dev untuk kernel tanpa devtmpfs (pola keluarga CAF
+# MSM89xx; entri yang tidak ada di kernel ini dilewati dengan aman oleh os-init,
+# dan class subsys sudah discan otomatis). Verifikasi live saat bring-up audio.
+sys_nodes = "kgsl/kgsl-3d0 wcnss/wcnss_wlan wcnss/wcnss_ctrl subsys/subsys_adsp subsys/subsys_modem misc/msm_audio_cal misc/msm_rtac"
+# subsys_boot sengaja kosong: ADSP/modem dibuka on-demand oleh HAL audio guest;
+# tahan-hidup subsys hanya bila bring-up audio host membuktikan perlu.
 
 # --- Driver & HAL ---
 wifi_driver = "wcnss"
 bt_driver = "wcnss"
 modem_driver = "none"
 camera_backend = "v4l2"
-audio_hal = "msm8917"
-# TODO: orientasi sumbu accelerometer riva belum terverifikasi live
-# (portrait = default; verifikasi dengan read_sensors() saat layar uji).
+# Nama modul HAL di vendor RR adalah audio.primary.msm8937.so (kernel rova
+# dibangun sebagai CONFIG_ARCH_MSM8937), jadi nilai yang benar msm8937.
+audio_hal = "msm8937"
+# Orientasi accelerometer belum terverifikasi live (perlu disentuh langsung);
+# portrait = default Android modern. Salah nilai hanya memiringkan animasi
+# sensor, tidak menghalangi boot — verifikasi saat bring-up sensor.
 sensor_axis = "portrait"

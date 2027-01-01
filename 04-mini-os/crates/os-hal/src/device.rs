@@ -373,11 +373,10 @@ mod tests {
 
     #[test]
     fn repository_riva_profile_is_recognized() {
-        // Hanya nilai terverifikasi-publik yang dikunci di sini (compatible
-        // mainline msm8917-xiaomi-riva.dts, panel 720x1280, Adreno 308 MDP5/WCNSS
-        // dari rova_defconfig 4.9.262). Nilai TODO di device.toml (partisi GPT,
-        // pipe MDP5, firmware, sys_nodes) digembok oleh build-device.ps1 sampai
-        // dibaca dari HP fisik — test ini sengaja tidak bergantung padanya.
+        // Nilai profil riva dipanen dari file ROM yang terpasang di unit
+        // (fstab.qcom + nama HAL vendor RROS riva) dan source kernel 4.9.262
+        // (compatible mainline, panel 720x1280, Adreno 308 MDP5/WCNSS, pipe
+        // BITMASK ndx). Test ini mengunci identitas + validasi profilnya.
         let d = Device::parse(include_str!("../../../../01-ports-target/devices/xiaomi-riva/device.toml"));
         assert!(d.name.contains("Redmi 5A"));
         assert!(d.matches("xiaomi,riva\0qcom,msm8917\0"));

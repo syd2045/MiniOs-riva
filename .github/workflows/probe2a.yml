@@ -1,0 +1,26 @@
+# Probe 2a: hanya inputs boolean + if inputs
+name: Probe2a inputs only
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'x'
+        required: false
+        default: false
+        type: boolean
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/probe2a.yml'
+
+jobs:
+  probe2a:
+    name: Probe2a
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - run: echo always
+      - name: cond inputs
+        if: inputs.create_release
+        run: echo conditional-inputs

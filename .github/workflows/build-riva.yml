@@ -171,8 +171,19 @@ jobs:
       # profil riva sudah bebas TODO (dipanen dari ROM yang terpasang), jadi
       # output langsung final: images/rust-os-xiaomi-riva.img.
       - name: Build os-init + dockdroid lalu pack boot image
+        env:
+          # .cargo/config.toml menetapkan linker=rust-lld + target-cpu=cortex-a53.
+          # Override env ini menjamin flavor linker benar walau cwd berubah;
+          # tanpa itu rustc memakai `cc` host x86 yang menolak flag aarch64
+          # -mfix-cortex-a53-843419 (terbukti gagal di run CI pertama).
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
         run: |
-          bash 01-ports-target/devices/xiaomi-riva/scripts/build-xiaomi-riva-boot.sh
+          # Cargo menemukan .cargo/config.toml dari cwd ke atas — jalankan dari
+          # dalam 04-mini-os persis seperti build lokal yang terbukti, supaya
+          # config tersebut (rust-lld, cortex-a53) benar-benar terpakai.
+          cd 04-mini-os
+          bash ../01-ports-target/devices/xiaomi-riva/scripts/build-xiaomi-riva-boot.sh
+          cd "$GITHUB_WORKSPACE"
           IMG=01-ports-target/devices/xiaomi-riva/images/rust-os-xiaomi-riva.img
           ls -lh "$IMG"
           SIZE=$(stat -c%s "$IMG")

@@ -1,0 +1,27 @@
+# Probe: top-level (name dgn &, permissions, concurrency, env)
+name: Probe1 & top-level
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/probe1.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: probe1-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RUSTUP_TOOLCHAIN: stable
+
+jobs:
+  probe1:
+    name: Probe1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - run: echo probe1 ok

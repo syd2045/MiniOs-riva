@@ -1,0 +1,32 @@
+# Probe: bentuk step softprops (dimatikan if:false, hanya uji validasi)
+name: Probe4 release shape
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/probe4.yml'
+
+jobs:
+  probe4:
+    name: Probe4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: vars
+        run: echo "KERNEL_IMG=$HOME/kernel.img" >> "$GITHUB_ENV"
+      - run: echo hi
+      - name: release shape (tidak jalan)
+        if: false
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('riva-ci-{0}', github.run_number) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && format('Mini OS riva {0}', github.ref_name) || format('Mini OS riva (CI #{0})', github.run_number) }}
+          body: |
+            test → arrow dan `code` di body
+          files: |
+            README.md
+            ${{ env.KERNEL_IMG }}
+          fail_on_no_files: true

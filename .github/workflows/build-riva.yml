@@ -184,12 +184,26 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      # Tag/nama rilis dihitung di shell (bukan ekspresi ternary/format):
+      # bentuk ekspresi seperti format('...(CI #{0})...') membuat seluruh
+      # workflow ditolak GitHub saat startup (terbukti via probe bisect).
+      - name: Tentukan tag & nama rilis
+        if: startsWith(github.ref, 'refs/tags/') || inputs.create_release
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "RELEASE_TAG=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
+            echo "RELEASE_NAME=Mini OS riva $GITHUB_REF_NAME" >> "$GITHUB_ENV"
+          else
+            echo "RELEASE_TAG=riva-ci-${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+            echo "RELEASE_NAME=Mini OS riva CI run ${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          fi
+
       - name: Terbitkan GitHub Release
         if: startsWith(github.ref, 'refs/tags/') || inputs.create_release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('riva-ci-{0}', github.run_number) }}
-          name: ${{ startsWith(github.ref, 'refs/tags/') && format('Mini OS riva {0}', github.ref_name) || format('Mini OS riva (CI #{0})', github.run_number) }}
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: ${{ env.RELEASE_NAME }}
           body: |
             Boot image Mini OS untuk Xiaomi Redmi 5A (riva, qcom-msm8917).
 

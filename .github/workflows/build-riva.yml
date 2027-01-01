@@ -1,0 +1,177 @@
+# Build boot image Mini OS untuk Xiaomi Redmi 5A (riva, qcom-msm8917) dan
+# terbitkan ke GitHub Release. Menjalankan resep yang sama dengan build lokal
+# yang sudah terbukti:
+#   kernel    : 01-ports-target/platforms/qcom-msm8917/kernel/build.sh
+#   compositor: 04-mini-os/compositor/build.sh (backend mdp, API 29)
+#   pack      : 01-ports-target/devices/xiaomi-riva/scripts/build-xiaomi-riva-boot.sh
+#
+# Cara menjalankan:
+#   - Manual: tab Actions -> "Build & Release riva" -> Run workflow
+#     (centang create_release untuk langsung membuat Release).
+#   - Otomatis: push tag `riva-v*` (mis. `git tag riva-v1.0.0`) -> Release.
+#
+# Runner WAJIB ubuntu-22.04: GNU Make-nya 4.3. Ubuntu 24.04 membawa Make 4.4
+# yang menolak rule techpack CAF kernel 4.9 ("prerequisites cannot be defined
+# in recipes") — persis jebakan yang ditemui saat build lokal pertama.
+name: Build & Release riva
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Terbitkan GitHub Release dari build ini'
+        required: false
+        default: false
+        type: boolean
+  push:
+    tags:
+      - 'riva-v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-riva-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Kernel + compositor + boot image riva
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    env:
+      # Repo mem-pin toolchain Windows (rust-toolchain.toml); di Linux/CI pakai
+      # stable native. Variabel ini menimpa file toolchain tersebut.
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Siapkan path build (di luar workspace, bisa di-cache)
+        run: |
+          {
+            echo "HOME_WORK=$HOME"
+            echo "CARGO_TARGET_DIR=$HOME/minios-target"
+            echo "DOCK_TARGET=$HOME/dockdroid-target"
+            echo "KERNEL_IMG=$HOME/kernel-riva/kernel-Image.gz-dtb"
+            echo "ANDROID_NDK=$HOME/android-ndk-r27c"
+          } >> "$GITHUB_ENV"
+
+      - name: Install dependensi sistem
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            gcc-aarch64-linux-gnu bc flex bison \
+            libssl-dev libelf-dev python3 unzip
+
+      - name: Install Rust stable + target musl
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-musl
+
+      # Tree kernel hasil clone+patch di-cache: build.sh melewati clone bila
+      # folder .git sudah ada. Key berubah bila resep kernel berubah.
+      - name: Cache source kernel (clone + patch)
+        id: cache-kernel
+        uses: actions/cache@v4
+        with:
+          path: ~/kernel-riva/src
+          key: kernel-riva-3ce15c9-${{ hashFiles('01-ports-target/platforms/qcom-msm8917/kernel/**') }}
+          restore-keys: |
+            kernel-riva-3ce15c9-
+
+      - name: Cache Android NDK r27c
+        id: cache-ndk
+        uses: actions/cache@v4
+        with:
+          path: ~/android-ndk-r27c
+          key: android-ndk-r27c-linux-x86_64-v1
+
+      - name: Unduh Android NDK r27c
+        if: steps.cache-ndk.outputs.cache-hit != 'true'
+        run: |
+          curl -fL -o /tmp/android-ndk-r27c-linux.zip \
+            https://dl.google.com/android/repository/android-ndk-r27c-linux.zip
+          unzip -q /tmp/android-ndk-r27c-linux.zip -d "$HOME"
+          test -x "$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+
+      - name: Cache artefak cargo (target + registry)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/minios-target
+            ~/dockdroid-target
+            ~/.cargo/registry
+          key: cargo-riva-${{ hashFiles('04-mini-os/Cargo.lock', '02-dockdroid/Cargo.lock') }}
+          restore-keys: |
+            cargo-riva-
+
+      - name: Build kernel 4.9.262 (rova_defconfig + fragment Mini OS)
+        run: |
+          sh 01-ports-target/platforms/qcom-msm8917/kernel/build.sh "$HOME/kernel-riva"
+          ls -lh "$KERNEL_IMG"
+          cp "$HOME/kernel-riva/config-hasil-build" kernel-config.txt
+          # Sanity-check konfigurasi wajib di hasil build.
+          for cfg in CONFIG_ANDROID_BINDER_IPC=y CONFIG_ANDROID_BINDER_DEVICES= \
+                     CONFIG_OVERLAY_FS=y CONFIG_ZRAM=y CONFIG_USB_CONFIGFS_RNDIS=y; do
+            grep -q "^${cfg}" kernel-config.txt || { echo "CONFIG hilang: $cfg" >&2; exit 1; }
+          done
+          echo "Konfigurasi wajib terpenuhi."
+
+      - name: Build compositor (backend mdp, API 29)
+        env:
+          DISPLAY_BACKEND: mdp
+          COMPOSITOR_API: "29"
+        run: |
+          sh 04-mini-os/compositor/build.sh
+          cat 04-mini-os/compositor/out/backend.txt
+          test "$(cat 04-mini-os/compositor/out/backend.txt)" = "mdp"
+
+      # Skrip pack menolak jalan bila device.toml masih berisi TODO; saat ini
+      # profil riva sudah bebas TODO (dipanen dari ROM yang terpasang), jadi
+      # output langsung final: images/rust-os-xiaomi-riva.img.
+      - name: Build os-init + dockdroid lalu pack boot image
+        run: |
+          bash 01-ports-target/devices/xiaomi-riva/scripts/build-xiaomi-riva-boot.sh
+          IMG=01-ports-target/devices/xiaomi-riva/images/rust-os-xiaomi-riva.img
+          ls -lh "$IMG"
+          SIZE=$(stat -c%s "$IMG")
+          echo "Ukuran boot image: $SIZE byte (batas partisi boot: 67108864)"
+          test "$SIZE" -lt 67108864
+          sha256sum "$IMG" "$KERNEL_IMG" | tee SHA256SUMS.txt
+
+      - name: Upload artefak build
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-os-xiaomi-riva-${{ github.sha }}
+          path: |
+            01-ports-target/devices/xiaomi-riva/images/rust-os-xiaomi-riva.img
+            ${{ env.KERNEL_IMG }}
+            kernel-config.txt
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Terbitkan GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') || inputs.create_release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('riva-ci-{0}', github.run_number) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && format('Mini OS riva {0}', github.ref_name) || format('Mini OS riva (CI #{0})', github.run_number) }}
+          body: |
+            Boot image Mini OS untuk Xiaomi Redmi 5A (riva, qcom-msm8917).
+
+            - `rust-os-xiaomi-riva.img` — boot image final (22MB < partisi boot 64MB).
+            - `kernel-Image.gz-dtb` — kernel yang ter-pack di dalamnya.
+            - `kernel-config.txt` — bukti konfigurasi hasil build.
+            - `SHA256SUMS.txt` — checksum semua file di atas.
+
+            Cara pakai: uji RAM dulu — `fastboot boot rust-os-xiaomi-riva.img`
+            (atau flash via OrangeFox: Install → Install Image → partisi Boot).
+            Jangan flash permanen sebelum lulus uji di layar fisik.
+          files: |
+            01-ports-target/devices/xiaomi-riva/images/rust-os-xiaomi-riva.img
+            ${{ env.KERNEL_IMG }}
+            kernel-config.txt
+            SHA256SUMS.txt
+          fail_on_no_files: true

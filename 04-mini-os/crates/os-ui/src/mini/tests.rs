@@ -359,6 +359,19 @@ fn short_power_press_locks_and_holding_opens_power_menu() {
 }
 
 #[test]
+fn power_press_from_off_wakes_on_press_not_release() {
+    let mut p = Phone::unlocked();
+    p.os.power_key(true);
+    p.os.power_key(false);
+    assert!(p.os.screen_off, "tekan singkat mematikan layar");
+    // Satu tekan dari layar mati harus langsung menyala, tanpa menunggu dilepas.
+    p.os.power_key(true);
+    assert!(!p.os.screen_off, "bangun terjadi saat ditekan, bukan dilepas");
+    p.os.power_key(false);
+    assert!(!p.os.screen_off, "lepas setelah terbangun tidak mematikan layar lagi");
+}
+
+#[test]
 fn reset_settings_asks_with_a_dialog() {
     let mut p = Phone::unlocked();
     p.os.prefs.text_scale = 115;

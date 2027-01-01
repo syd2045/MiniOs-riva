@@ -98,11 +98,18 @@ impl Input {
             let mapped = match ev {
                 // Tekan singkat vs tahan (menu daya) diputuskan shell.
                 PointerEvent::Key { code: 116, pressed } => {
+                    println!("[input] KEY_POWER {}", if pressed { "down" } else { "up" });
                     os.power_key(pressed);
                     continue;
                 }
                 PointerEvent::Key { code: code @ (114 | 115), pressed } => {
                     if pressed {
+                        // Volume saat layar mati ikut membangunkan (perilaku Android),
+                        // sekaligus jalur bangun cadangan bila tombol power bermasalah.
+                        if os.is_screen_off() {
+                            os.power_key(true);
+                            os.power_key(false);
+                        }
                         os.volume_key(if code == 115 { 1 } else { -1 });
                     }
                     continue;

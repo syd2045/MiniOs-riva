@@ -201,6 +201,12 @@ impl FbDevice {
     }
 
     #[allow(dead_code)]
+    /// Lepas blanking panel (FB_BLANK_UNBLANK). Kernel CAF men-blank panel lewat
+    /// fbcon/timeout MDP; backlight saja tidak cukup bila panel ikut blank.
+    pub fn unblank(&self) {
+        unsafe { ioctl(self.file.as_raw_fd(), FBIOBLANK, 0 as c_int) };
+    }
+
     pub fn pan(&mut self) {
         // Lewati FBIOPAN_DISPLAY bila framebuffer single-buffered (yres_virtual <= yres).
         // Pada Qualcomm mdss_fb, FBIOPAN_DISPLAY WAJIB dipanggil agar panel DSI refresh.

@@ -81,6 +81,7 @@ pub fn start_interactive_ui(target_label: &'static str) -> Result<(u32, u32), St
             diag: diag::Diag::new(),
             next_deadline: None,
             ahead: false,
+            was_off: false,
         }
         .run()
     });
@@ -117,6 +118,8 @@ struct Screen {
     next_deadline: Option<Instant>,
     /// Loop ini sedang didahulukan dari app.
     ahead: bool,
+    /// Keadaan layar putaran lalu, untuk mendeteksi transisi bangun.
+    was_off: bool,
 }
 
 impl Screen {
@@ -208,6 +211,19 @@ impl Screen {
         self.input.publish(&self.os);
         // Dibaca ulang: tick bisa membuka atau menutup sesuatu di atas app.
         let covered = View::of(&self.os) == View::AppCovered;
+        // Transisi layar mati -> menyala: panel mungkin ikut ter-blank kernel
+        // (fbcon/MDP), jadi unblank FB + pulihkan backlight di sini, bukan hanya
+        // mengandalkan perintah HwService dari UI.
+        let off_now = self.os.is_screen_off();
+        if self.was_off && !off_now {
+            println!("[ui] layar bangun: unblank panel + pulihkan backlight");
+            if let Some(ref mut c) = self.cpu {
+                c.unblank();
+                c.invalidate();
+            }
+            let _ = os_hal::power::set_brightness_pct(self.os.brightness_pct());
+        }
+        self.was_off = off_now;
         // Penanda untuk Settings > About: dihitung dari frame yang benar-benar tampil.
         self.os.renderer = self.gpu.label();
 

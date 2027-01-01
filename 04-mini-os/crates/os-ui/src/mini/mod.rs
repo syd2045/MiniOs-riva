@@ -241,6 +241,9 @@ pub struct MiniOs {
     approved: Option<MiniAction>,
     snack: Option<Snack>,
     power_down: Option<Instant>,
+    /// Tekan power yang sedang berlangsung berasal dari layar mati (sudah bangun
+    /// saat ditekan); lepasnya tidak boleh mematikan layar lagi.
+    power_woke: bool,
     pressed_at: Instant,
     battery_warned: u8,
 
@@ -454,6 +457,7 @@ impl MiniOs {
             approved: None,
             snack: None,
             power_down: None,
+            power_woke: false,
             pressed_at: now,
             battery_warned: 100,
             transition: None,
@@ -648,6 +652,12 @@ impl MiniOs {
 
     pub fn is_screen_off(&self) -> bool {
         self.screen_off
+    }
+
+    /// Kecerahan layar tersimpan (0–100%), dipakai runner memulihkan backlight
+    /// langsung saat layar bangun (jalur cadangan selain HwService).
+    pub fn brightness_pct(&self) -> u8 {
+        self.prefs.brightness as u8
     }
 
     /// Tombol Power fisik: matikan layar + kunci, atau nyalakan lagi.

@@ -118,11 +118,18 @@ impl Touch {
             let mut fds = Vec::with_capacity(8);
             self.manager.collect_fds(&mut fds);
             if fds.is_empty() {
+                self.manager.open_new();
                 thread::sleep(Duration::from_secs(1));
                 continue;
             }
             let mut pfds: Vec<PollFd> = fds.iter().map(|&fd| PollFd { fd, events: POLLIN, revents: 0 }).collect();
-            unsafe { poll(pfds.as_mut_ptr(), pfds.len(), -1) };
+            // Timeout 1 dtk (bukan -1) agar perangkat yang terdaftar belakangan —
+            // mis. event tombol power qpnp pada kernel tanpa devtmpfs — tetap terbuka.
+            let ret = unsafe { poll(pfds.as_mut_ptr(), pfds.len(), 1000) };
+            if ret == 0 {
+                self.manager.open_new();
+                continue;
+            }
             self.manager.poll_events(self.size.0, self.size.1, &mut events);
             // Perangkat yang dicabut akan membangunkan `poll` tanpa henti.
             for p in pfds.iter().filter(|p| p.revents & !POLLIN != 0) {

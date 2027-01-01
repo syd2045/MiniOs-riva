@@ -73,6 +73,9 @@ pub fn mount_essential_filesystems() {
             println!("[init] devtmpfs aktif di /dev (mknod manual dilewati).");
         }
     }
+    // Panel framebuffer jangan sampai ter-blank fbcon/kernel sebelum UI mengambil
+    // alih (blanking MDSS membuat panel mati walau backlight dipulihkan).
+    let _ = fs::write("/sys/class/graphics/fb0/blank", "0");
 }
 
 fn makedev(major: u64, minor: u64) -> u64 {

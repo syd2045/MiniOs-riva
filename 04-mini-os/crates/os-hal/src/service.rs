@@ -176,7 +176,9 @@ fn run_worker(shared: Arc<Mutex<HardwareSnapshot>>, rx: Receiver<HwCommand>) {
 fn handle_command(shared: &Arc<Mutex<HardwareSnapshot>>, cmd: HwCommand) {
     match cmd {
         HwCommand::SetBrightness(pct) => {
-            let _ = power::set_brightness_pct(pct);
+            if let Err(e) = power::set_brightness_pct(pct) {
+                println!("[power] set brightness {}% gagal: {}", pct, e);
+            }
             if let Ok(mut s) = shared.lock() {
                 s.backlight = power::detect_backlight();
                 s.revision += 1;

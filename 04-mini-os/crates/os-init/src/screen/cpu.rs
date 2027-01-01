@@ -23,6 +23,11 @@ impl CpuPath {
         Self { fb, stale_pages: 2, prev_rows: None, fps: Fps::default() }
     }
 
+    /// Panel di-unblank saat layar bangun dari mati (melengkapi backlight).
+    pub fn unblank(&mut self) {
+        self.fb.unblank();
+    }
+
     /// Framebuffer basi (GPU yang menampilkan, atau isi layar berganti): salin penuh lagi.
     pub fn invalidate(&mut self) {
         self.stale_pages = 2;

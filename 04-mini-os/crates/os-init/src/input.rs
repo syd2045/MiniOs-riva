@@ -100,6 +100,7 @@ struct TouchSlot {
 
 struct InputDevice {
     file: File,
+    path: String,
     has_abs: bool,
     has_mt_slot: bool,
     cur_slot: usize,
@@ -144,6 +145,7 @@ impl InputDevice {
 
         Some(Self {
             file,
+            path: path.to_string(),
             has_abs,
             has_mt_slot,
             cur_slot: 0,
@@ -403,20 +405,35 @@ pub struct InputManager {
 
 impl InputManager {
     pub fn open_all() -> Self {
-        let mut devices = Vec::new();
+        let mut manager = Self { devices: Vec::new(), cursor: (360, 640) };
+        manager.open_new();
+        manager
+    }
+
+    /// Buka perangkat `event*` yang belum terbuka (hotplug / registrasi driver
+    /// telat, mis. tombol power qpnp pada kernel tanpa devtmpfs). Dipanggil
+    /// berkala thread sentuh saat `poll` timeout; mengembalikan jumlah baru.
+    pub fn open_new(&mut self) -> usize {
+        let mut added = 0;
         if let Ok(entries) = fs::read_dir("/dev/input") {
             for entry in entries.flatten() {
                 let name = entry.file_name();
                 let name_str = name.to_string_lossy();
-                if name_str.starts_with("event") {
-                    let path = format!("/dev/input/{}", name_str);
-                    if let Some(dev) = InputDevice::open(&path) {
-                        devices.push(dev);
-                    }
+                if !name_str.starts_with("event") {
+                    continue;
+                }
+                let path = format!("/dev/input/{}", name_str);
+                if self.devices.iter().any(|d| d.path == path) {
+                    continue;
+                }
+                if let Some(dev) = InputDevice::open(&path) {
+                    println!("[input] perangkat baru terbuka: {}", path);
+                    self.devices.push(dev);
+                    added += 1;
                 }
             }
         }
-        Self { devices, cursor: (360, 640) }
+        added
     }
 
     pub fn device_count(&self) -> usize {

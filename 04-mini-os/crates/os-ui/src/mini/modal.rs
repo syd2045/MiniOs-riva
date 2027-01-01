@@ -162,12 +162,25 @@ impl MiniOs {
         self.dirty = true;
     }
 
-    /// Tombol Power mentah dari runner: tekan singkat mematikan layar, tahan membuka menu daya.
+    /// Tombol Power mentah dari runner: tekan saat layar mati langsung bangun (tanpa tunggu lepas),
+    /// tekan singkat saat menyala mematikan layar, tahan membuka menu daya.
     pub fn power_key(&mut self, pressed: bool) {
         if pressed {
+            // Tekan dari layar mati: bangun seketika saat ditekan (selayaknya OS),
+            // bukan menunggu dilepas. `power_woke` menandai asal tekan ini agar
+            // lepasnya tidak dianggap tekan-singkat pemutus layar.
+            self.power_woke = self.screen_off;
+            if self.screen_off {
+                self.wake();
+            }
             self.power_down = Some(Instant::now());
-        } else if self.power_down.take().is_some() {
-            self.power_button();
+        } else {
+            let was = self.power_down.take();
+            let woke = std::mem::take(&mut self.power_woke);
+            if was.is_some() && !woke && !self.screen_off {
+                // Lepas setelah tekan singkat saat layar menyala => matikan layar.
+                self.power_button();
+            }
         }
     }
 
@@ -176,6 +189,7 @@ impl MiniOs {
         if self.power_down.is_some_and(|at| at.elapsed() >= POWER_HOLD) {
             // Lepas tombol sesudah ini tidak boleh dihitung sebagai tekan singkat.
             self.power_down = None;
+            self.power_woke = false;
             if self.screen_off {
                 self.wake();
             }

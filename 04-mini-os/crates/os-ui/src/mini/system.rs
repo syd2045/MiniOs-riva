@@ -295,7 +295,12 @@ pub fn store(path: &std::path::Path, body: &str) {
         let _ = std::fs::create_dir_all(dir);
     }
     let tmp = path.with_extension("tmp");
-    if std::fs::write(&tmp, body).is_ok() {
+    // `fsync` sebelum rename: HP yang mati mendadak tidak meninggalkan berkas kosong.
+    let written = std::fs::File::create(&tmp).and_then(|mut f| {
+        std::io::Write::write_all(&mut f, body.as_bytes())?;
+        f.sync_all()
+    });
+    if written.is_ok() {
         let _ = std::fs::rename(&tmp, path);
     }
 }

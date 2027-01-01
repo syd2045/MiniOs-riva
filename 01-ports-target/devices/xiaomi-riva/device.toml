@@ -49,7 +49,9 @@ sys_nodes = "kgsl/kgsl-3d0 wcnss/wcnss_wlan wcnss/wcnss_ctrl subsys/subsys_adsp 
 # tahan-hidup subsys hanya bila bring-up audio host membuktikan perlu.
 
 # --- Driver & HAL ---
-wifi_driver = "wcnss"
+# Sementara "none": menyalakan WCNSS saat boot diduga mematikan HP (firmware NV
+# vendor belum disertakan). Kembalikan ke "wcnss" setelah boot terbukti stabil.
+wifi_driver = "none"
 bt_driver = "wcnss"
 modem_driver = "none"
 camera_backend = "v4l2"

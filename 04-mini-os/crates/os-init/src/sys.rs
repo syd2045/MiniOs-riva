@@ -235,7 +235,7 @@ pub fn load_playground_modules() {
 /// Resolusi node block device untuk kernel tanpa `devtmpfs`.
 /// Jika path `/dev/block/platform/.../by-name/<part>` tidak ada, cari `PARTNAME=<part>` di `/sys/class/block/*/uevent`.
 fn resolve_block_dev(src: &str) -> Option<String> {
-    if fs::metadata(src).is_ok() {
+    if src.starts_with('/') && fs::metadata(src).is_ok() {
         return Some(src.to_string());
     }
     let part = src.rsplit('/').next()?;
@@ -463,6 +463,31 @@ fn start_sensor_hub() {
         Ok(child) => println!("[sensor] sensors.qti aktif (pid={}).", child.id()),
         Err(e) => println!("[sensor] gagal jalankan sensors.qti: {e}"),
     }
+}
+
+/// Mount partisi berdasarkan nama (`PARTNAME`) secara baca-tulis. `false` bila gagal.
+pub fn mount_partition(name: &str, target: &str, fstype: &str) -> bool {
+    let Some(dev) = resolve_block_dev(name) else {
+        return false;
+    };
+    let _ = fs::create_dir_all(target);
+    let (Ok(src), Ok(dst), Ok(ty)) = (CString::new(dev), CString::new(target), CString::new(fstype)) else {
+        return false;
+    };
+    unsafe { mount(src.as_ptr(), dst.as_ptr(), ty.as_ptr(), 0, ptr::null()) == 0 }
+}
+
+pub fn bind_mount(src: &str, target: &str) -> bool {
+    const MS_BIND: c_ulong = 4096;
+    let (Ok(src), Ok(dst)) = (CString::new(src), CString::new(target)) else {
+        return false;
+    };
+    unsafe { mount(src.as_ptr(), dst.as_ptr(), ptr::null(), MS_BIND, ptr::null()) == 0 }
+}
+
+pub fn mount_pstore() {
+    let (src, dst) = (c"pstore", c"/sys/fs/pstore");
+    unsafe { mount(src.as_ptr(), dst.as_ptr(), src.as_ptr(), 0, ptr::null()) };
 }
 
 /// Mount partisi firmware dari profil perangkat, read-only, lalu muat driver Wi-Fi.

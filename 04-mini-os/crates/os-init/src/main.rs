@@ -1,6 +1,7 @@
 mod charger;
 mod dockdroid;
 mod fb_device;
+mod guard;
 mod screen;
 mod android;
 mod gpu_ui;
@@ -291,10 +292,16 @@ fn main() {
 
     let subsys = SubsystemManager::init();
     if target == RuntimeTarget::Phone {
+        guard::harden_soc();
+        // Rootfs sungguhan sudah menyimpan `/var/lib` sendiri.
+        if subsys.rootfs_path().is_none() {
+            guard::persist_state();
+        }
         // Fork saat masih single-threaded (sesudah switch_root, sebelum ada thread background).
         // `usb_debug` & mode charger WAJIB berjalan di proses anak agar supervisor PID 1 tidak
         // pernah memegang port 2323 atau mencuri exit status `Command` lewat `waitpid(-1)`.
         supervisor_fork();
+        guard::start_blackbox();
         usb_debug::start_usb_debug_async();
         if charger::should_enter_charger_mode() {
             charger::run_charger_loop();

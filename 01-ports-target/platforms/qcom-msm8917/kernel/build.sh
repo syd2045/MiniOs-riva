@@ -66,7 +66,17 @@ make -C "$SRC" O="$OUT" ARCH=arm64 CROSS_COMPILE=$CROSS olddefconfig
 # CFLAGS per-file, sehingga crc32-arm64.o kehilangan ekstensi crc dan GAS
 # menolak instruksi crc32*. KCFLAGS di-append terakhir, jadi di sinilah
 # +crc harus dipasang. Cortex-A53 MSM8917 mendukung CRC32.
-DEFKCFLAGS="-Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=return-mismatch -march=armv8-a+crc"
+DEFKCFLAGS="-Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -march=armv8-a+crc"
+# -Wno-error=return-mismatch hanya dikenal GCC >= 14. Di GCC < 14 (mis.
+# gcc-13 Ubuntu 24.04), nama tak dikenal itu memicu warning opsi yang oleh
+# -Werror bawaan tree CAF dipromosikan jadi error — tes cc-option untuk
+# -fstack-protector-strong pun gagal dengan pesan menyesatkan
+# "not supported by compiler" (terbukti di GitHub Actions; GCC 15 lokal aman).
+GCCMAJ=$(${CROSS}gcc -dumpversion 2>/dev/null | cut -d. -f1)
+case "$GCCMAJ" in ''|*[!0-9]*) GCCMAJ=99 ;; esac
+if [ "$GCCMAJ" -ge 14 ]; then
+    DEFKCFLAGS="$DEFKCFLAGS -Wno-error=return-mismatch"
+fi
 make -C "$SRC" O="$OUT" ARCH=arm64 CROSS_COMPILE=$CROSS KCFLAGS="${KCFLAGS:-$DEFKCFLAGS}" HOSTCFLAGS="${HOSTCFLAGS:--O2 -fcommon}" -j"${JOBS:-$(nproc)}" Image.gz-dtb
 
 IMG="$OUT/arch/arm64/boot/Image.gz-dtb"

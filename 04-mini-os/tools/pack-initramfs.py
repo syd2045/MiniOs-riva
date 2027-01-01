@@ -70,16 +70,25 @@ def main() -> int:
         files.sort()
         rel_root = Path(root).relative_to(staging)
 
+        # Symlink ke folder muncul di `dirs`; perlakukan sebagai symlink, bukan folder.
+        links = [d for d in dirs if (Path(root) / d).is_symlink()]
+        dirs[:] = [d for d in dirs if d not in links]
+
         for d in dirs:
             rel_path = (rel_root / d).as_posix()
             buf.extend(cpio_newc_entry(ino, stat.S_IFDIR | 0o755, 0, rel_path))
             ino += 1
 
-        for f in files:
+        for f in sorted(files + links):
             full_path = Path(root) / f
             rel_path = (rel_root / f).as_posix()
-            data = full_path.read_bytes()
-            mode = stat.S_IFREG | (0o755 if rel_path == "init" else 0o644)
+            if full_path.is_symlink():
+                data = os.readlink(full_path).encode("utf-8")
+                mode = stat.S_IFLNK | 0o777
+            else:
+                data = full_path.read_bytes()
+                executable = rel_path == "init" or full_path.stat().st_mode & 0o111
+                mode = stat.S_IFREG | (0o755 if executable else 0o644)
             buf.extend(cpio_newc_entry(ino, mode, len(data), rel_path, data))
             ino += 1
 

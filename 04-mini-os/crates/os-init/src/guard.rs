@@ -41,16 +41,69 @@ pub fn persist_state() {
         println!("[state] tidak ada partisi untuk menyimpan; pengaturan hilang saat mati.");
         return;
     };
-    for name in ["os-ui", "minios"] {
+    for (name, dst) in [
+        ("os-ui", "/var/lib/os-ui"),
+        ("minios", "/var/lib/minios"),
+        // Jaringan Wi-Fi tersimpan.
+        ("wpa_supplicant", "/etc/wpa_supplicant"),
+    ] {
         let src = format!("{base}/minios-state/{name}");
-        let dst = format!("/var/lib/{name}");
-        if fs::create_dir_all(&src).is_err() || fs::create_dir_all(&dst).is_err() {
+        if fs::create_dir_all(&src).is_err() || fs::create_dir_all(dst).is_err() {
             continue;
         }
-        if sys::bind_mount(&src, &dst) {
+        if sys::bind_mount(&src, dst) {
             println!("[state] {dst} -> {src}");
         } else {
             println!("[state] gagal memasang {dst}");
+        }
+    }
+}
+
+/// Tulis ke log kernel supaya ikut terekam kotak hitam.
+fn klog(line: &str) {
+    println!("{line}");
+    let _ = fs::write("/dev/kmsg", format!("{line}\n"));
+}
+
+/// Driver Pronto butuh berkas kalibrasi dan konfigurasi milik HP ini. Berkasnya ada
+/// di partisi vendor atau persist, jadi disalin saat boot (tidak ikut didistribusikan).
+pub fn wifi_firmware() {
+    // ROM riva berbeda-beda menaruh vendor: partisi `vendor`, `cust`, atau di `system`.
+    let vendor = ["vendor", "cust", "system"]
+        .iter()
+        .any(|part| {
+            sys::mount_partition_ro(part, "/run/wlanvendor", "ext4") && {
+                let found = ["", "vendor", "system/vendor"]
+                    .iter()
+                    .any(|d| Path::new("/run/wlanvendor").join(d).join("firmware/wlan/prima").is_dir());
+                if !found {
+                    sys::unmount("/run/wlanvendor");
+                }
+                found
+            }
+        });
+    if !vendor {
+        klog("[wifi-fw] folder firmware/wlan/prima tidak ditemukan di vendor/cust/system");
+    }
+    let dst = Path::new("/lib/firmware/wlan/prima");
+    let _ = fs::create_dir_all(dst);
+    let mut dirs = Vec::new();
+    for root in ["/run/wlanvendor", "/run/wlanvendor/vendor", "/run/wlanvendor/system/vendor"] {
+        for sub in ["firmware/wlan/prima", "etc/firmware/wlan/prima", "etc/wifi"] {
+            dirs.push(format!("{root}/{sub}"));
+        }
+    }
+    dirs.push("/mnt/vendor/persist".into());
+    for name in ["WCNSS_qcom_wlan_nv.bin", "WCNSS_qcom_cfg.ini", "WCNSS_cfg.dat", "WCNSS_wlan_dictionary.dat"] {
+        let target = dst.join(name);
+        if target.is_file() {
+            continue;
+        }
+        // Symlink absolut yang putus tidak lolos `is_file`, jadi kandidat berikutnya dicoba.
+        let source = dirs.iter().map(|d| Path::new(d).join(name)).find(|p| p.is_file());
+        match source {
+            Some(p) if fs::copy(&p, &target).is_ok() => klog(&format!("[wifi-fw] {name} <- {}", p.display())),
+            _ => klog(&format!("[wifi-fw] {name} TIDAK ADA")),
         }
     }
 }

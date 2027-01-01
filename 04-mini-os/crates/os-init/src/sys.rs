@@ -467,6 +467,24 @@ fn start_sensor_hub() {
 
 /// Mount partisi berdasarkan nama (`PARTNAME`) secara baca-tulis. `false` bila gagal.
 pub fn mount_partition(name: &str, target: &str, fstype: &str) -> bool {
+    mount_named(name, target, fstype, 0)
+}
+
+/// Seperti `mount_partition`, tetapi baca-saja.
+pub fn mount_partition_ro(name: &str, target: &str, fstype: &str) -> bool {
+    mount_named(name, target, fstype, MS_RDONLY)
+}
+
+pub fn unmount(target: &str) {
+    extern "C" {
+        fn umount(target: *const std::os::raw::c_char) -> std::os::raw::c_int;
+    }
+    if let Ok(dst) = CString::new(target) {
+        unsafe { umount(dst.as_ptr().cast()) };
+    }
+}
+
+fn mount_named(name: &str, target: &str, fstype: &str, flags: c_ulong) -> bool {
     let Some(dev) = resolve_block_dev(name) else {
         return false;
     };
@@ -474,7 +492,7 @@ pub fn mount_partition(name: &str, target: &str, fstype: &str) -> bool {
     let (Ok(src), Ok(dst), Ok(ty)) = (CString::new(dev), CString::new(target), CString::new(fstype)) else {
         return false;
     };
-    unsafe { mount(src.as_ptr(), dst.as_ptr(), ty.as_ptr(), 0, ptr::null()) == 0 }
+    unsafe { mount(src.as_ptr(), dst.as_ptr(), ty.as_ptr(), flags, ptr::null()) == 0 }
 }
 
 pub fn bind_mount(src: &str, target: &str) -> bool {

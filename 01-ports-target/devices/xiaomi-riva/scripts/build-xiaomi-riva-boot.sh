@@ -70,6 +70,22 @@ cp "$DOCK_TARGET/aarch64-unknown-linux-musl/release/dockdroid" "$STAGING/root/do
 cp "$MINIOS/compositor/out/compositor" "$MINIOS/compositor/out/envd" "$STAGING/root/gpu/"
 cp "$MINIOS/compositor/start.sh" "$STAGING/root/gpu/start.sh"
 
+# Program userspace yang dipanggil OS (shell, df, Wi-Fi).
+NETBINS=$IMAGES/netbins
+[ -x "$NETBINS/wpa_supplicant" ] || bash "$HERE/scripts/build-netbins.sh" "$NETBINS"
+mkdir -p "$STAGING/bin" "$STAGING/sbin" "$STAGING/usr/bin" "$STAGING/usr/sbin" \
+    "$STAGING/etc/udhcpc" "$STAGING/tmp"
+cp "$NETBINS/busybox" "$STAGING/bin/busybox"
+cp "$NETBINS/wpa_supplicant" "$NETBINS/wpa_cli" "$STAGING/sbin/"
+cp "$NETBINS/iw" "$STAGING/usr/sbin/iw"
+for a in sh df ls cat cp mv rm mkdir mount umount grep sed ps kill dmesg sleep timeout chroot stat head touch chmod mknod nc; do
+    ln -s /bin/busybox "$STAGING/bin/$a"
+done
+for a in ip udhcpc; do ln -s /bin/busybox "$STAGING/sbin/$a"; done
+ln -s /bin/busybox "$STAGING/usr/bin/killall"
+cp "$HERE/scripts/udhcpc.script" "$STAGING/etc/udhcpc/default.script"
+chmod 755 "$STAGING/etc/udhcpc/default.script"
+
 FW_SRC=$HERE/vendor-blobs/firmware
 if [ -d "$FW_SRC" ]; then
     mkdir -p "$STAGING/lib/firmware"

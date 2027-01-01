@@ -68,7 +68,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             gcc-aarch64-linux-gnu bc \
-            libssl-dev libelf-dev python3 unzip
+            libssl-dev libelf-dev python3 unzip \
+            libc6-dev-arm64-cross pkg-config
 
       # Instalasi manual via rustup: action dtolnay bisa membaca
       # rust-toolchain.toml repo (pin Windows-GNU) — jangan sampai itu yang
@@ -166,6 +167,10 @@ jobs:
           sh 04-mini-os/compositor/build.sh
           cat 04-mini-os/compositor/out/backend.txt
           test "$(cat 04-mini-os/compositor/out/backend.txt)" = "mdp"
+
+      # Dipasang SESUDAH kernel: flex/bison membuat build kernel 4.9 gagal.
+      - name: Alat untuk iw dan wpa_supplicant
+        run: sudo apt-get install -y flex bison autoconf automake libtool
 
       # Skrip pack menolak jalan bila device.toml masih berisi TODO; saat ini
       # profil riva sudah bebas TODO (dipanen dari ROM yang terpasang), jadi

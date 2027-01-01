@@ -297,6 +297,7 @@ fn main() {
         if subsys.rootfs_path().is_none() {
             guard::persist_state();
         }
+        guard::wifi_firmware();
         // Fork saat masih single-threaded (sesudah switch_root, sebelum ada thread background).
         // `usb_debug` & mode charger WAJIB berjalan di proses anak agar supervisor PID 1 tidak
         // pernah memegang port 2323 atau mencuri exit status `Command` lewat `waitpid(-1)`.

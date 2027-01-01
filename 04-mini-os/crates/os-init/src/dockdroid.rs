@@ -416,6 +416,10 @@ fn apply_device_env(cmd: &mut Command) {
 
 /// Pre-boot DockDroid segera saat OS menyala (0 ms delay) lewat `dockdroid up`.
 pub fn spawn_preboot() {
+    // Tanpa image Android, `dockdroid up` pasti gagal; jangan dijalankan.
+    if !Path::new("/var/lib/dockdroid/images/system.img").exists() {
+        return;
+    }
     thread::spawn(|| {
         let dd_bin = dockdroid_bin();
         let mut cmd = Command::new(dd_bin);

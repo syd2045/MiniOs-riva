@@ -82,7 +82,8 @@ pub(super) fn read_storage() -> Vec<(String, String, i32)> {
 }
 
 fn read_storage_uncached() -> Vec<(String, String, i32)> {
-    let Ok(out) = std::process::Command::new("df").args(["-k", "/", "/var/lib"]).output() else {
+    let Ok(out) = std::process::Command::new("df")// Userdata dulu (bila ter-mount), lalu partisi tempat pengaturan disimpan.
+        .args(["-P", "-k", "/mnt/userdata", "/var/lib/minios", "/"]).output() else {
         return Vec::new();
     };
     let mut rows = Vec::new();

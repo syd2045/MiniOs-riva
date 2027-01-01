@@ -381,8 +381,7 @@ mod tests {
         assert!(d.name.contains("Redmi 5A"));
         assert!(d.matches("xiaomi,riva\0qcom,msm8917\0"));
         assert_eq!((d.ui_width, d.egl.as_str(), d.display_backend.as_str()), (720, "adreno", "mdp"));
-        // WCNSS dimatikan sementara sampai boot riva terbukti stabil.
-        assert_eq!(d.wifi_driver, "none");
+        assert_eq!(d.wifi_driver, "wcnss");
         assert_eq!(d.bt_driver, "wcnss");
         assert!(!d.compatible.is_empty());
         assert!(d.validate().is_empty(), "xiaomi-riva validate errors: {:?}", d.validate());
